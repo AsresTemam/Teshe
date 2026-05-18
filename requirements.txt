@@ -1,0 +1,67 @@
+# ============================================================================
+# Teshe - AI-Based Flood Frequency Assessment (Asendabo Catchment)
+# Python dependencies
+# ============================================================================
+# Target venv: ./Teshe   (Python 3.12.x)
+#
+# If the existing Teshe venv is on Python 3.14, recreate it first:
+#     rm -rf Teshe
+#     brew install python@3.12          # if not already installed
+#     /opt/homebrew/opt/python@3.12/bin/python3.12 -m venv Teshe
+#     source Teshe/bin/activate
+#     python --version                  # should print 3.12.x
+#     pip install --upgrade pip
+#     pip install -r requirements.txt
+# ============================================================================
+
+
+# --- Core scientific stack ---
+numpy>=1.26,<2.2
+pandas>=2.2
+scipy>=1.13
+matplotlib>=3.8
+seaborn>=0.13
+
+# --- Excel / file I/O (needed for Teshe Asendabo.xlsx) ---
+openpyxl>=3.1
+xlrd>=2.0
+
+# --- Classical ML (covers SVM, MLP, RandomForest in proposal Sec. 3.4) ---
+scikit-learn>=1.4
+
+# --- Gradient boosting (GBDT models in proposal) ---
+xgboost>=2.0
+lightgbm>=4.3
+
+# --- Class-imbalance handling (SMOTE used in teshe_eda.py) ---
+imbalanced-learn>=0.12
+
+# --- Deep learning (ANN, LSTM, GRU, WANN backbone) ---
+tensorflow>=2.16,<2.20
+
+# --- Wavelet decomposition (required for WANN model in proposal Sec. 3.4.2) ---
+PyWavelets>=1.6
+
+# --- Time-series stats (ARIMA reference, distribution fitting baselines) ---
+statsmodels>=0.14
+
+# --- Hyperparameter optimization (Bayesian search mentioned in proposal) ---
+optuna>=3.6
+
+# --- Model persistence ---
+joblib>=1.3
+
+# --- Progress bars / quality of life ---
+tqdm>=4.66
+
+# --- Notebook environment (in case you switch back to .ipynb workflows) ---
+jupyter>=1.0
+notebook>=7.1
+ipykernel>=6.29
+
+# --- Geospatial (OPTIONAL: only if you do DEM/LULC work in Python instead
+#     of ArcGIS. Uncomment if you want to skip ArcGIS for any GIS step.) ---
+# rasterio>=1.3
+# geopandas>=0.14
+# shapely>=2.0
+# pyproj>=3.6

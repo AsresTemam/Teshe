@@ -1,0 +1,269 @@
+================================================================================
+PROJECT STATUS & TIER-WISE PLAN
+Artificial Intelligence Based Flood Frequency Assessment
+Gilgel-Gibe Sub-basin, Asendabo Catchment, Ethiopia
+Author: Teshale GebreEgziabher (Jimma University, MSc Hydraulic Engineering)
+Status Date: 2026-05-13
+================================================================================
+
+SOURCES REVIEWED
+----------------
+1. Teshe(Flood frequency Assesement,Asendabo).pdf  -> 60-page thesis PROPOSAL
+2. teshe_eda.py                                    -> 2733-line Colab-exported script
+3. Teshe Asendabo.xlsx                             -> 31 rows x 13 cols (year + Jan..Dec)
+                                                      monthly rainfall 1984-2014
+4. Teshe/                                          -> local Python venv (bin/include/lib)
+
+
+================================================================================
+HEADLINE FINDING (READ FIRST)
+================================================================================
+The .py file LOOKS complete end-to-end (EDA -> features -> ML -> evaluation ->
+EVA -> flood frequency curve), BUT almost everything beyond rainfall is built
+on DUMMY/SYNTHETIC placeholder data created with try/except FileNotFoundError
+blocks. Specifically:
+
+    df_floods         -> fake hand-typed dates ('1996-03-01', '1997-07-20'...)
+    df_river_flow     -> synthetic formula: i*0.5 + 50 + (i%10)*2
+    df_catchment      -> fake areas/slopes/land-cover
+    df_daily_rainfall -> synthetic formula: i%50 + (i%7)*2 + (i%3)
+
+Therefore, every model metric, every threshold, every flood-frequency number,
+and the GEV-fitted return-period values in the script are SCIENTIFICALLY
+MEANINGLESS as they stand. The script is a working PIPELINE TEMPLATE; it is
+NOT a finished analysis.
+
+The only real data currently in hand is 31 years of MONTHLY rainfall totals.
+The proposal explicitly requires DAILY rainfall + DAILY streamflow over
+20-30 years, plus DEM/LULC/soil. That data has not been collected.
+
+
+================================================================================
+TIER 1 - PROPOSAL / CONCEPTUAL DESIGN
+================================================================================
+STATUS: COMPLETE (in PDF)
+
+[x] Title, abstract, approval page
+[x] Background, problem statement, objectives, research questions
+[x] Literature review of SVM, MLP, RF, GBDT, ANN, WANN, LSTM, GRU
+[x] Study area description (location, topography, climate, soil, LULC, population)
+[x] Data sources identified (NMA, MoWE, CHIRPS, SRTM DEM, Landsat)
+[x] Methodology theory (algorithm equations, hyperparameters)
+[x] Workflow diagrams (Fig 3.6 modeling, Fig 3.7 extreme flow, Fig 3.8 multivariate forecast)
+[x] Evaluation metrics defined (R^2, RMSE, MAE)
+[x] 9-month Gantt chart + 25,000 ETB budget
+[x] Dissemination plan (papers, conferences, policy briefs)
+
+
+================================================================================
+TIER 2 - DATA ACQUISITION
+================================================================================
+STATUS: ~10% DONE  (only monthly rainfall is real)
+
+DONE
+[x] Monthly rainfall totals 1984-2014 (Teshe Asendabo.xlsx) - 31 rows
+
+NOT DONE / FAKE
+[ ] Daily rainfall (20-30 years, NMA)              - REQUIRED by proposal
+[ ] Daily streamflow (MoWE, Gilgel-Gibe station)   - REQUIRED, used as target Q
+[ ] Daily Tmin / Tmax                              - REQUIRED for evapotranspiration
+[ ] Historical flood inventory (geo-referenced)    - REQUIRED, currently dummy
+[ ] CHIRPS / TRMM / GPM satellite rainfall         - for gap-filling
+[ ] SRTM 30 m DEM                                  - for slope/aspect/TWI
+[ ] LULC maps (Landsat/Sentinel, 1991 & 2021)
+[ ] Soil map / Hydrologic Soil Groups
+[ ] Drainage network / stream lines (from DEM)
+[ ] Storm-event rainfall characteristics
+
+
+================================================================================
+TIER 3 - DATA PREPROCESSING & FEATURE ENGINEERING
+================================================================================
+STATUS: SCAFFOLD EXISTS (on real rainfall only); needs full re-run on real data
+
+DONE (real rainfall)
+[x] df.info() / df.describe() / null-check
+[x] Yearly total rainfall column + line plot
+[x] Monthly bar chart for a target year
+[x] Year-vs-year comparison line plot
+[x] Wide-to-long melt + DatetimeIndex (df_melted: 372 monthly rows)
+
+DONE (but on DUMMY data - must redo with real)
+[x] Multi-source dataframe merge skeleton
+[x] Daily-to-monthly resampling skeleton
+[x] Lagged features (1, 3, 6 months) for rainfall, daily-agg-rainfall, flow
+[x] Rolling cumulative rainfall (3, 6, 12 months)
+[x] NaN drop after feature engineering (yields 361 rows, 17 features)
+
+NOT DONE
+[ ] Missing-value imputation strategy (KNN / interpolation / CHIRPS fill)
+[ ] Outlier detection (MCD as stated in proposal)
+[ ] Normalization / standardization (proposal Eqs. 1 & 2) - NOT applied in script
+[ ] Feature selection / PCA dimensionality reduction
+[ ] Correlation matrix analysis
+[ ] Catchment-characteristic merge (skipped because catchment_id absent)
+[ ] Daily-resolution feature engineering (proposal targets daily, not monthly)
+
+
+================================================================================
+TIER 4 - MODEL IMPLEMENTATION (vs PROPOSAL SCOPE)
+================================================================================
+STATUS: PARTIAL - only 3 of 8 proposed models written; coded as CLASSIFIERS,
+        but proposal calls for REGRESSION on peak discharge.
+
+CORE 4 MODELS REQUIRED BY PROPOSAL Sec. 1.6 / Sec. 3.4
+[ ] SVM (Support Vector Regression)             - NOT in script
+[ ] MLP (Multi-Layer Perceptron)                - NOT in script
+[x] Random Forest                               - present as CLASSIFIER (need REGRESSOR)
+[ ] GBDT / XGBoost                              - XGBoost present as CLASSIFIER only
+
+EXTENDED 4 MODELS MENTIONED IN PROPOSAL
+[ ] ANN (generic feedforward, separate from MLP)
+[ ] WANN (Wavelet ANN, requires PyWavelets)
+[x] LSTM                                        - present (1-timestep classifier)
+[ ] GRU
+
+PROBLEM-FRAMING MISMATCH
+- Script trains binary "flood / no-flood" CLASSIFIERS on dummy event labels.
+- Proposal wants a REGRESSION target = peak discharge (m^3/s) so that flood
+  frequency curves and Annual Maximum Series can be derived.
+- Action: convert all models to regressors once real daily streamflow exists.
+
+
+================================================================================
+TIER 5 - TRAINING, TUNING, EVALUATION
+================================================================================
+STATUS: SCAFFOLD EXISTS but ALL RESULTS ARE INVALID (built on dummy data)
+
+DONE (template only)
+[x] 70/15/15 time-aware train/val/test split
+[x] RandomizedSearchCV hyperparameter tuning for RF and XGBoost
+[x] LSTM training loop with Input layer, Adam, binary_crossentropy
+[x] Classification metrics: accuracy, precision, recall, F1, ROC-AUC
+[x] Class-imbalance treatments tried: class_weight + SMOTE (k_neighbors=3)
+[x] Precision-recall curves + F1-optimal threshold search
+[x] Reported numbers (RF acc 0.9273, XGB acc 0.9273, LSTM acc 0.9273 etc.)
+
+NOT DONE / REQUIRED BY PROPOSAL
+[ ] Regression metrics R^2, RMSE, MAE (Eqs. 23-25 in PDF)
+[ ] Predicted-vs-observed scatter plots
+[ ] Loss curve plots (train vs val) for the deep models
+[ ] Early stopping / dropout per proposal Sec. 3.5
+[ ] Sensitivity analysis on lag combinations
+[ ] Comparative ranking table across all 8 models
+[ ] Uncertainty analysis (proposal Fig. 3.7)
+[ ] Multivariate long-term forecast loop T+1, T+2, T+3 (proposal Fig. 3.8)
+
+
+================================================================================
+TIER 6 - FLOOD FREQUENCY OUTPUTS
+================================================================================
+STATUS: TEMPLATE EXISTS, NUMBERS ARE INVALID
+
+DONE (on synthetic flow data)
+[x] GEV (genextreme) distribution fit
+[x] Magnitudes computed for 10 / 25 / 50 / 100-yr return periods
+[x] Flood frequency curve plot (log x-axis return period vs magnitude)
+
+NOT DONE
+[ ] Annual Maximum Series (AMS) extraction from REAL daily discharge
+[ ] Comparison vs traditional Log-Pearson III and Gumbel (proposal mentions both)
+[ ] ML-based vs statistical FFA comparison
+[ ] ArcGIS spatial maps of flood-prone zones
+[ ] Inundation maps (proposal Sec. 1.6 declares this OUT OF SCOPE - skip)
+
+
+================================================================================
+TIER 7 - DOCUMENTATION & DISSEMINATION
+================================================================================
+STATUS: NOT STARTED
+
+[ ] Thesis chapters: Results, Discussion, Conclusion
+[ ] Final figures / tables for the thesis
+[ ] Journal manuscript (target: Journal of Hydrology / Water Resources Research)
+[ ] Conference abstract (AGU Fall Meeting / Ethiopian Water Tech Conf.)
+[ ] Policy brief (5-10 pp) for MoWE, NDRMC, Oromia Bureau
+[ ] Stakeholder workshop in Addis Ababa
+[ ] Local-language brochures (Oromo / Amharic)
+[ ] Thesis defense
+
+
+================================================================================
+SCHEDULE REALITY CHECK
+================================================================================
+Proposal Gantt chart (Table 4.1, 9-month plan):
+    Dec  : Literature review (start)
+    Jan  : Data collection
+    Feb  : Pre-processing
+    Mar  : Feature extraction + model training
+    Apr-Jun : Implementing algorithms + model testing   <-- TODAY (2026-05-13)
+    Jul-Aug : Thesis writing + defense
+
+Where we actually are today (2026-05-13):
+    - Real data still not collected beyond monthly rainfall.
+    - Only a fake-data prototype script exists.
+    - Roughly 3-4 months behind the proposed schedule on coding.
+    - Realistic recovery: a parallel data-collection + real-pipeline rebuild
+      sprint over June, then proper modelling in July, write-up in August.
+
+
+================================================================================
+RECOMMENDED NEXT-STEPS ROADMAP (NEW .py CODEBASE)
+================================================================================
+The user has indicated the next phase will continue in .py with different
+codebases. Suggested order of attack:
+
+SPRINT 1 - REAL DATA (highest leverage, blocks everything else)
+    1. Request DAILY rainfall from NMA for Asendabo + surrounding stations,
+       20-30 yr window. Save as data/raw/daily_rainfall_*.csv
+    2. Request DAILY streamflow from MoWE for Gilgel-Gibe @ Asendabo gauge.
+       Save as data/raw/daily_discharge.csv
+    3. Pull SRTM 30 m DEM tile for the catchment, clip with ArcGIS, derive
+       slope / aspect / TWI raster -> data/raw/dem/
+    4. Pull CHIRPS daily for gap-filling.
+    5. Compile a real historical flood inventory (NDRMC reports, news, EM-DAT).
+
+SPRINT 2 - CLEAN PIPELINE MODULE
+    Split the monolithic teshe_eda.py into proper modules:
+        src/data_loader.py       # real-file readers, no dummy try/except
+        src/preprocessing.py     # imputation, MCD outliers, scaling
+        src/features.py          # lags, rolling, AMS extraction
+        src/models/svr.py        # add the missing models
+        src/models/mlp.py
+        src/models/rf.py         # REGRESSOR not classifier
+        src/models/gbdt.py
+        src/models/ann.py
+        src/models/wann.py       # PyWavelets DWT + ANN
+        src/models/lstm.py       # multi-timestep, regression head
+        src/models/gru.py
+        src/evaluate.py          # R^2, RMSE, MAE, scatter plots
+        src/ffa.py               # AMS, GEV, Log-Pearson III, Gumbel
+        run_experiment.py        # single entry point
+
+SPRINT 3 - REGRESSION REFRAME
+    - Target variable = daily peak discharge (m^3/s), not binary flood flag.
+    - Drop SMOTE / class_weight - they are classification-only tools.
+    - Re-tune hyperparameters with Bayesian optimisation (optuna or skopt).
+
+SPRINT 4 - FFA COMPARISON
+    - Build AMS from real discharge.
+    - Fit GEV, Gumbel, Log-Pearson III using scipy.stats.
+    - Predict design floods using best ML regressor and compare to statistical
+      curves on the same axes.
+
+SPRINT 5 - REPORTING
+    - Reproducible figures.
+    - Thesis chapters 4 (Results), 5 (Discussion), 6 (Conclusion).
+
+================================================================================
+OVERALL COMPLETION ESTIMATE
+================================================================================
+    Proposal writing     : 100%   (DONE)
+    Real data collection :  10%
+    Pipeline code        :  40%   (scaffold yes, modules no, regression no)
+    Valid model results  :   0%   (everything trained on dummy data)
+    Flood frequency      :   5%   (template runs, numbers meaningless)
+    Documentation        :   0%
+
+    Overall thesis-readiness: ~20%
+================================================================================
